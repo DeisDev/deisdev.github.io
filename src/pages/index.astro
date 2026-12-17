@@ -1,7 +1,6 @@
 ---
 import '../style.css';
 import Icon from '../components/Icon.astro';
-import GridBackground from '../components/GridBackground.astro';
 import Stats from '../components/Stats.astro';
 
 const socials = [
@@ -10,6 +9,7 @@ const socials = [
   { name: 'Nexus Mods', icon: 'nexusmods' as const, label: '@DeisDev', url: 'https://www.nexusmods.com/profile/DeisDev/mods' },
   { name: 'Modrinth', icon: 'modrinth' as const, label: '@DeisDev', url: 'https://modrinth.com/user/DeisDev' },
 ];
+const discord = 'catsniffur';
 ---
 
 <!doctype html>
@@ -17,65 +17,111 @@ const socials = [
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#000000" />
-    <meta name="description" content="DeisDev — About Me and Contact." />
-    <title>DeisDev — Personal space</title>
+    <meta name="theme-color" content="#17296a" />
+    <meta name="description" content="Personal homepage of DeisDev, a hobbyist developer and game modder from Canada. Find GitHub activity, modding profiles, and contact links." />
+    <title>DeisDev’s Homepage | Developer & Modder</title>
+    <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
-    <link rel="preload" href="/doto-latin-800.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
-    <GridBackground />
     <a class="skip-link" href="#main">Skip to content</a>
+
     <div class="site-shell" id="top">
-      <header class="site-header">
-        <a class="brand" href="#top" aria-label="DeisDev home"><span class="brand-mark" aria-hidden="true">{Array.from({ length: 9 }, () => <i />)}</span>deisdev<span class="brand-period">.</span></a>
-        <nav aria-label="Main navigation">
-          <a href="#about"><span>01</span> About</a>
-          <a href="#contact"><span>02</span> Contact</a>
+      <header>
+        <div class="masthead">
+          <a class="wordmark" href="#top" aria-label="DeisDev home">deis<span>dev</span>.</a>
+          <span class="site-address">{Astro.site?.hostname}</span>
+        </div>
+
+        <nav class="site-nav" aria-label="Main navigation">
+          <a href="#top" aria-current="page">Home</a>
+          <a href="#about">About me</a>
+          <a href="#github">GitHub activity</a>
+          <a href="#contact">Contact</a>
         </nav>
-        <a class="header-github" href="https://github.com/DeisDev" target="_blank" rel="noreferrer"><Icon name="github" size={17} /><span>GitHub</span><Icon name="arrow" size={13} /></a>
       </header>
 
       <main id="main" tabindex="-1">
-        <section class="hero" aria-labelledby="hero-title">
-          <div class="hero-content">
-            <div class="eyebrow hero-eyebrow"><span class="status-square"></span> Personal space <span class="slash">/</span> {new Date().getFullYear()}</div>
-            <h1 id="hero-title">DeisDev<span>.</span></h1>
-            <p class="hero-description">Hey, I'm DeisDev. I'm a hobbyist developer and modder based out of <span class="country">Canada <img class="country-flag" src="/flag-canada.svg" width="24" height="12" alt="" /></span>.</p>
-            <div class="hero-actions"><a class="button button-primary" href="#about">A little about me <Icon name="arrow" size={14} /></a></div>
+        <section class="intro" aria-labelledby="intro-title">
+          <div class="intro-copy">
+            <h1 id="intro-title"><span>Welcome to</span> DeisDev’s homepage</h1>
+            <p>Hey, I’m DeisDev. I’m a hobbyist developer and game modder from <span class="country">Canada <img src="/flag-canada.svg" width="20" height="10" alt="" /></span>.</p>
           </div>
-          <div class="hero-footer"><a class="tiny scroll-prompt" href="#about"><span class="scroll-line" aria-hidden="true"></span> Scroll to explore</a></div>
+          <div class="picture-frame">
+            <img
+              src="/github-avatar.jpg"
+              width="400"
+              height="400"
+              fetchpriority="high"
+              alt="DeisDev’s GitHub avatar, a rocky beach with driftwood"
+            />
+          </div>
         </section>
 
-        <section class="section about-section" id="about" aria-labelledby="about-title">
-          <div class="section-topline"><span class="eyebrow"><span class="section-number">01</span> The introduction</span><span class="tiny">A little context</span></div>
-          <div class="about-grid">
-            <div class="about-copy"><h2 id="about-title">About me<span>.</span></h2><p class="body-large">I started making mods for games at the age of 16! I have always had a passion for creating and sharing content with people in various communities / niches. I LOVED forge mode on halo; that was like my first taste of UGC I think ever.</p><p>Nowadays you'll see me working on various projects and usually I'm working on multiple at once, because yknow, why make life easier? I have skills in Web Frontend Development, Content Creation, Photoshop / Graphic Design, Modding, and Game Development. </p><div class="interest-tags"><span><i></i>Code</span><span><i></i>Mods</span><span><i></i>Experiments</span></div></div>
-            <aside class="elsewhere" aria-label="Social profiles"><span class="eyebrow">Elsewhere on the internet</span><div class="social-list">{socials.map((social) => <a href={social.url} target="_blank" rel="noreferrer"><Icon name={social.icon} size={19} /><span>{social.name}<small>{social.label}</small></span><Icon name="arrow" size={14} /></a>)}</div></aside>
-          </div>
-          <Stats />
-        </section>
+        <div class="site-columns">
+          <div class="main-column">
+            <section class="panel" id="about" aria-labelledby="about-title">
+              <h2 class="panel-title" id="about-title">About me</h2>
+              <div class="panel-body prose">
+                <p>I started making mods for games at the age of 16! I’ve always loved creating and sharing content with different communities. I LOVED Forge mode in Halo. That was my first taste of making things in games.</p>
+                <p>Nowadays you’ll usually see me working on a few projects at once, because y’know, why make life easier? I do front-end web development, content creation, graphic design in Photoshop, modding, and game development.</p>
+              </div>
+            </section>
 
-        <section class="section contact-section" id="contact" aria-labelledby="contact-title">
-          <div class="section-topline"><span class="eyebrow"><span class="section-number">02</span> The next conversation</span><span class="tiny">Say hello</span></div>
-          <div class="contact-grid"><div><h2 id="contact-title">Let's talk<span>.</span></h2><p>Commisions, collaborations, and other inquiries are welcome. Hire me?</p><a class="email-link" href="mailto:dev@deis.me">dev@deis.me <Icon name="arrow" size={28} /></a></div><div class="contact-options"><a href="mailto:dev@deis.me"><Icon name="mail" size={20} /><span>Email<small>dev@deis.me</small></span><Icon name="arrow" size={16} /></a><a href="https://buymeacoffee.com/deisdev" target="_blank" rel="noreferrer"><Icon name="buymeacoffee" size={20} /><span>Buy Me a Coffee<small>@deisdev</small></span><Icon name="arrow" size={16} /></a><div class="discord-contact"><Icon name="discord" size={20} /><span>Discord<small>@catsniffur</small></span><button type="button" id="copy-discord" aria-label="Copy Discord username catsniffur" hidden><Icon name="copy" size={16} /></button></div><span id="copy-status" class="tiny copy-status" role="status" aria-live="polite"></span></div></div>
-        </section>
+            <Stats />
+          </div>
+
+          <div class="side-column">
+            <section class="panel directory" aria-labelledby="links-title">
+              <h2 class="panel-title" id="links-title">Elsewhere on the web</h2>
+              <ul class="directory-list">
+                {socials.map(({ name, icon, label, url }) => (
+                  <li>
+                    <a href={url} target="_blank" rel="noreferrer">
+                      <Icon name={icon} />
+                      <span><strong>{name}</strong><small>{label}</small></span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+
+            <section class="panel contact" id="contact" aria-labelledby="contact-title">
+              <h2 class="panel-title" id="contact-title">Contact</h2>
+              <div class="panel-body">
+                <p>Commissions and collaborations are welcome.</p>
+                <ul class="contact-list">
+                  <li><a href="mailto:dev@deis.me">dev@deis.me</a></li>
+                  <li>Discord <strong>@{discord}</strong></li>
+                  <li><a href="https://buymeacoffee.com/deisdev" target="_blank" rel="noreferrer">Buy Me a Coffee</a></li>
+                </ul>
+                <button type="button" id="copy-discord" data-username={discord} hidden>Copy Discord username</button>
+                <span id="copy-status" class="copy-status" role="status"></span>
+              </div>
+            </section>
+          </div>
+        </div>
       </main>
 
-      <footer class="site-footer"><a class="footer-brand" href="#top">deisdev<span>.</span></a><span class="tiny">© {new Date().getFullYear()} DeisDev</span><a href="#top" class="tiny">Back to top <Icon name="arrow" size={13} /></a></footer>
+      <footer class="site-footer">
+        <span>© {new Date().getFullYear()} DeisDev</span>
+        <a href="#top">Back to top</a>
+      </footer>
     </div>
+
     <script>
       const copyButton = document.querySelector<HTMLButtonElement>('#copy-discord');
       const copyStatus = document.querySelector<HTMLElement>('#copy-status');
-      if (copyButton && copyStatus && navigator.clipboard) {
+      const username = copyButton?.dataset.username;
+
+      if (copyButton && copyStatus && username && navigator.clipboard) {
         copyButton.hidden = false;
         copyButton.addEventListener('click', async () => {
           try {
-            await navigator.clipboard.writeText('catsniffur');
+            await navigator.clipboard.writeText(username);
             copyStatus.textContent = 'Username copied.';
           } catch {
-            copyStatus.textContent = 'Could not copy. Select @catsniffur above.';
+            copyStatus.textContent = 'Could not copy. Select the username above.';
           }
         });
       }

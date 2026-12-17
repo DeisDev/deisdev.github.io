@@ -1,40 +1,55 @@
 ---
-import Icon from './Icon.astro';
 import stats from '../../data/stats.json';
 
 const number = new Intl.NumberFormat('en');
+const date = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const updated = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' });
 const { github, updatedAt } = stats;
-const events = github.activity.reduce((sum, day) => sum + day.count, 0);
-const max = Math.max(1, ...github.activity.map((day) => day.count));
-const formatDate = (date: string) => new Date(date).toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+const { activity } = github;
+const events = activity.reduce((sum, day) => sum + day.count, 0);
+const max = Math.max(1, ...activity.map((day) => day.count));
+const totals = [
+  { label: 'Repositories', value: github.repositories },
+  { label: 'Stars earned', value: github.stars },
+  { label: 'Followers', value: github.followers },
+  { label: 'Forks', value: github.forks },
+];
 ---
 
-<div class="stats-heading">
-  <span class="eyebrow"><span class="status-square"></span> Beyond the code</span>
-  <span class="tiny">Updated <time datetime={updatedAt}>{formatDate(updatedAt)}</time> · Daily snapshot</span>
-</div>
-<article class="stat-panel github-panel" aria-labelledby="github-title">
-    <div class="panel-heading">
-      <a class="platform" href={`https://github.com/${github.username}`} target="_blank" rel="noreferrer"><Icon name="github" size={21} /><h3 id="github-title">GitHub</h3><span class="tiny">@{github.username}</span></a>
-      <a class="icon-link" href={`https://github.com/${github.username}`} target="_blank" rel="noreferrer" aria-label="View GitHub profile"><Icon name="arrow" size={17} /></a>
+<section class="panel" id="github" aria-labelledby="github-title">
+  <h2 class="panel-title" id="github-title">GitHub activity</h2>
+  <div class="panel-body">
+    <div class="stats-header">
+      <a href={`https://github.com/${github.username}`} target="_blank" rel="noreferrer">@{github.username} on GitHub</a>
+      <span>Updated <time datetime={updatedAt}>{updated.format(new Date(updatedAt))}</time></span>
     </div>
-    <div class="github-overview">
-      <dl class="github-numbers">
-        {[[github.repositories, 'Repositories'], [github.stars, 'Stars earned'], [github.followers, 'Followers'], [github.forks, 'Forks']].map(([value, label]) => <div><dt>{label}</dt><dd>{number.format(Number(value))}</dd></div>)}
-      </dl>
-      <div class="github-activity">
-        <div class="chart-header"><span>Public activity</span><span class="tiny">Last 30 days</span></div>
-        <div class="activity-chart" role="img" aria-label={`${events} public events in the last 30 days${github.activityLimited ? ', limited to the latest 300 events' : ''}. Daily counts available below.`}>
-          {github.activity.map((day) => <div class="activity-day" title={`${formatDate(day.date)}: ${day.count} public events`}>
-            {Array.from({ length: 8 }, (_, index) => <span class:list={['activity-pixel', { filled: day.count > 0 && index < Math.ceil((day.count / max) * 8) }]} />)}
-          </div>)}
+    <dl class="github-numbers">
+      {totals.map(({ label, value }) => (
+        <div><dt>{label}</dt><dd>{number.format(value)}</dd></div>
+      ))}
+    </dl>
+    <div class="chart-label">
+      <strong>Public activity</strong>
+      <span>{number.format(events)} events in 30 days</span>
+    </div>
+    <div class="activity-chart" aria-hidden="true">
+      {activity.map((day) => (
+        <div class="activity-day" title={`${date.format(new Date(day.date))}: ${number.format(day.count)}`}>
+          <span style={`--bar-height: ${Math.ceil((day.count / max) * 8) * 12.5}%`}></span>
         </div>
-        <div class="chart-footer tiny"><span>{formatDate(github.activity[0].date)}</span><span><span class="status-square"></span> {number.format(events)} public events</span><span>{formatDate(github.activity[29].date)}</span></div>
-        <details class="activity-details">
-          <summary>Daily activity <span aria-hidden="true">+</span></summary>
-          <p class="tiny">Public events · UTC · Up to the latest 300 events{github.activityLimited ? ' (limit reached)' : ''}</p>
-          <div class="daily-counts">{github.activity.map((day) => <span><time datetime={day.date}>{formatDate(day.date)}</time><b>{day.count}</b></span>)}</div>
-        </details>
-      </div>
+      ))}
     </div>
-</article>
+    {github.activityLimited && <p class="activity-note">Limited to the latest 300 public events.</p>}
+    <details class="activity-details">
+      <summary>Daily activity <span>({date.format(new Date(activity[0].date))} – {date.format(new Date(activity[activity.length - 1].date))}, UTC)</span></summary>
+      <dl class="daily-counts">
+        {activity.map((day) => (
+          <div>
+            <dt><time datetime={day.date}>{date.format(new Date(day.date))}</time></dt>
+            <dd>{number.format(day.count)}</dd>
+          </div>
+        ))}
+      </dl>
+    </details>
+  </div>
+</section>
