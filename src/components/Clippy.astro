@@ -104,86 +104,25 @@ const tips = [
   <h2 class="panel-title" id="clippy-title">Clippy</h2>
   <div class="panel-body">
     <div class="sprite" aria-hidden="true"></div>
-    <div>
+    <div class="balloon">
       <p role="status">{tips[0]}</p>
       <button type="button" id="next-tip">Another tip</button>
-      <button type="button" id="mute" aria-pressed="false">Mute</button>
+      <button type="button" id="mute" aria-pressed="false" disabled>Mute</button>
     </div>
   </div>
 </section>
 
 <script>
+  import { initAgent } from 'clippyjs';
+  import Clippy from 'clippyjs/agents/clippy';
+
   const panel = document.querySelector<HTMLElement>('#clippy')!;
   const tips: (string | { when: string; text: string })[] = JSON.parse(panel.dataset.tips!);
   const message = panel.querySelector('p')!;
   const sprite = panel.querySelector<HTMLElement>('.sprite')!;
   const mute = panel.querySelector<HTMLButtonElement>('#mute')!;
-  type Frame = [row: number, duration?: number, sound?: number];
-  const explain: Frame[] = [[0], [1], [2], [3, 900], [2], [1], [0]];
-  const alert: Frame[] = [
-    [0], [4], [5], [6], [7], [8], [9, 100, 13], [10], [11], [12], [13, 500],
-    [14], [15], [16], [17], [18], [19], [20], [21], [0],
-  ];
-  const getAttention: Frame[] = [
-    [0], [22], [23], [24], [25], [26], [27], [28], [29], [30, 100, 2],
-    [31, 150], [30, 150, 2], [31, 150], [30, 150, 2], [32, 150],
-    [33], [34], [35], [36], [37], [38], [39], [40], [0],
-  ];
-  const wave: Frame[] = [
-    [0], [41], [42], [43], [44], [45], [46], [47, 100, 2], [48], [49, 100, 2],
-    [50], [51, 100, 2], [52], [53], [54], [55], [56], [57, 100, 1], [58], [59],
-    [60, 100, 2], [61, 1200], [62, 100, 2], [61, 1300], [63, 50], [56, 50], [0],
-  ];
-  const reactions = [alert, getAttention, wave];
-  let reaction = 0;
   let previous = -1;
-  let context: AudioContext;
-  const sounds = new Map<number, Promise<AudioBuffer>>();
-  const playing: AudioBufferSourceNode[] = [];
 
-  function stopSounds() {
-    for (const source of playing) source.stop();
-    playing.length = 0;
-  }
-
-  async function playSound(id: number, when: number, animation: Animation) {
-    if (!sounds.has(id)) {
-      const file = String(id).padStart(3, '0');
-      sounds.set(id, fetch(`/clippy/sound_${file}.wav`).then(async response => {
-        if (!response.ok) throw new Error(`Clippy sound ${id}: HTTP ${response.status}`);
-        return context.decodeAudioData(await response.arrayBuffer());
-      }));
-    }
-    const buffer = await sounds.get(id)!;
-    if (animation.playState === 'idle' || mute.ariaPressed === 'true' || context.currentTime > when) return;
-    const source = context.createBufferSource();
-    source.buffer = buffer;
-    source.connect(context.destination);
-    source.start(when);
-    playing.push(source);
-  }
-
-  function animate(frames: Frame[]) {
-    stopSounds();
-    sprite.getAnimations().forEach(animation => animation.cancel());
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-    const duration = frames.reduce((sum, [, ms = 100]) => sum + ms, 0);
-    let elapsed = 0;
-    const keyframes = frames.map(([row, ms = 100]) => {
-      const offset = elapsed / duration;
-      elapsed += ms;
-      return { offset, backgroundPositionY: `-${row * 93}px`, easing: 'step-end' };
-    });
-    const animation = sprite.animate(keyframes, duration);
-    if (frames === explain || mute.ariaPressed === 'true') return;
-    context ??= new AudioContext();
-    void context.resume();
-    const start = context.currentTime;
-    frames.forEach(([, , sound], i) => {
-      if (sound) void playSound(sound, start + keyframes[i].offset * duration / 1000, animation);
-    });
-  }
 
   function nextTip() {
     const now = new Date();
@@ -229,41 +168,147 @@ const tips = [
     if (!(error instanceof DOMException && error.name === 'SecurityError')) throw error;
   }
   nextTip();
-  animate(explain);
+  const next = panel.querySelector<HTMLButtonElement>('#next-tip')!;
+  next.addEventListener('click', nextTip);
 
-  panel.querySelector('#next-tip')!.addEventListener('click', () => {
-    nextTip();
-    animate(reactions[reaction]);
-    reaction = (reaction + 1) % reactions.length;
-  });
+  async function mountClippy() {
+    const agent = await initAgent(Clippy);
+    const animator = agent._animator;
+    const sounds = Object.values(animator._sounds);
+    agent._el.style.position = 'static';
+    sprite.append(agent._el);
+    panel.querySelector('.balloon')!.prepend(agent._balloon._tip.cloneNode());
 
-  mute.addEventListener('click', () => {
-    mute.ariaPressed = String(mute.ariaPressed !== 'true');
-    stopSounds();
-  });
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const actions = agent.animations() as string[];
+    const idle = actions.filter(name => name.startsWith('Idle'));
+    const first = ['Alert', 'SendMail', 'Thinking', 'Wave', 'IdleSnooze', 'Hearing_1'];
+    const cycle = [...first, ...actions.filter(name =>
+      !first.includes(name) && !['RestPose', 'Show', 'Greeting'].includes(name)
+    )];
+    let reaction = 0;
+    let idleIndex = 0;
+    let visible = false;
+    let timer: number;
+
+    function stop() {
+      clearTimeout(timer);
+      for (const sound of sounds) {
+        sound.pause();
+        sound.currentTime = 0;
+      }
+    }
+
+    function play(name: string) {
+      stop();
+      animator.showAnimation(name, () => {
+        clearTimeout(timer);
+        animator.pause();
+        if (name === 'Hide') return play('Show');
+        if (name === 'GoodBye') return play('Greeting');
+        if (visible && !reduced.matches && !document.hidden) {
+          timer = window.setTimeout(() => play(idle[idleIndex++ % idle.length]), 15000);
+        }
+      });
+      animator.pause();
+      timer = window.setTimeout(() => animator.exitAnimation(), 5000);
+      animator.resume();
+    }
+
+    function updateVisibility() {
+      play(visible && !document.hidden && !reduced.matches ? 'Explain' : 'RestPose');
+    }
+
+    mute.disabled = false;
+    mute.addEventListener('click', () => {
+      const muted = mute.ariaPressed !== 'true';
+      mute.ariaPressed = String(muted);
+      for (const sound of sounds) sound.muted = muted;
+    });
+    next.addEventListener('click', () => {
+      if (!reduced.matches) play(cycle[reaction++ % cycle.length]);
+    });
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      updateVisibility();
+    }).observe(sprite);
+    document.addEventListener('visibilitychange', updateVisibility);
+    reduced.addEventListener('change', updateVisibility);
+  }
+
+  void mountClippy();
 </script>
 
 <style>
   .panel-body {
     display: flex;
     align-items: center;
-    flex-wrap: wrap;
-    gap: .5rem;
-    background: #fff8ce;
+    gap: 1rem;
+    background: var(--silver);
   }
 
   .sprite {
+    flex: none;
     width: 124px;
     height: 93px;
-    margin-inline: auto;
-    background: url('/clippy.webp') no-repeat;
+    pointer-events: none;
   }
 
-  .sprite + div {
-    flex: 1 1 13rem;
+  .balloon {
+    position: relative;
+    flex: 1;
+    padding: .75rem 1rem;
+    border: 1px solid black;
+    border-radius: .5rem;
+    background: #ffffcc;
+    box-shadow: 2px 2px 0 #0003;
+    color: black;
+    font: 10pt/1.4 'Microsoft Sans Serif', Tahoma, Arial, sans-serif;
+  }
+
+  .balloon > :global(div) {
+    top: calc(50% - 8px);
+    left: -13px;
+    transform: rotate(90deg);
+  }
+
+  button {
+    min-block-size: 1.625rem;
+    padding: .15rem .75rem;
+    border: 1px solid #333;
+    border-radius: 3px;
+    color: black;
+    background: #ece9d8;
+    box-shadow: inset 1px 1px white, inset -1px -1px #aca899;
+    font: 10pt Tahoma, 'Microsoft Sans Serif', sans-serif;
+  }
+
+  button:hover, button:focus-visible {
+    box-shadow: inset 0 0 0 2px #f7bd53;
+  }
+
+  button:active, button[aria-pressed="true"] {
+    background: #dbd8c8;
+    box-shadow: inset 1px 1px #777;
   }
 
   #mute {
     margin-inline-start: .35rem;
+  }
+
+  @media (max-width: 32rem) {
+    .panel-body {
+      flex-direction: column-reverse;
+    }
+
+    .balloon {
+      inline-size: 100%;
+    }
+
+    .balloon > :global(div) {
+      top: 100%;
+      left: calc(50% - 5px);
+      transform: none;
+    }
   }
 </style>
