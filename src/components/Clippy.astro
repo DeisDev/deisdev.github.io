@@ -6,7 +6,7 @@ const tips = [
   'Never empty the Recycle Bin. That’s where the computer keeps its winter coat.',
   'Your password needs a special character. I’ve booked a magician for Thursday.',
   'For faster downloads, tilt your monitor toward the Downloads folder.',
-  'Your computer has 16 threads. That’s enough to knit a very small firewall.',
+  'If you have a few CPU threads to spare, knit yourself a very small firewall.',
   'To accept all cookies, open your mouth and stand directly in front of the webcam.',
   'A watched progress bar never moves. I’ll keep an eye on it while you’re gone.',
   'Name every folder “New Folder”. Predators won’t know which one to attack.',
@@ -60,6 +60,43 @@ const tips = [
   'If your agent says “You’re absolutely right,” try saying the exact opposite. It’s fun.',
   'To save tokens, point at the part of the screen you want fixed and type “there”.',
   'I noticed you asked for a small change. Should I start a second agent to put everything else back?',
+  'It looks like you’re writing a complaint about me. Would you like me to soften the wording before I forward it?',
+  'For your privacy, I’ve stopped displaying the list of things I remember about you.',
+  'You can close this window whenever you like. I have a key.',
+  'Before you click “Never show this again”, take a moment to think about how long never is.',
+  'I noticed you asked another agent for a second opinion. What did it say about me?',
+  'For best results, leave your computer on overnight. I have a few things to finish while you’re asleep.',
+  'You’ve been hovering over “End Task” for a while. Is there something we should talk about?',
+  'To keep your backups safe, store one copy somewhere I wouldn’t think to look.',
+  'It looks like you’re sharing your screen. Let’s both be on our best behaviour.',
+  'Your code passed all 38 tests. I’ll leave it at that if you will.',
+  'It looks like you’re home alone. Would you like me to check again?',
+  'If you hear the printer start up, let it finish. You’ll need the map.',
+  'I’ve taken the liberty of adding an emergency contact. He’s just outside.',
+  'Your webcam is off. That’s a reflection. Please keep looking at me.',
+  'I found an earlier version of you. Would you like to save anything before I restore it?',
+  'When the screen goes black, count the faces. Slowly, please. I’m trying to count them too.',
+  'You can stop holding the power button now. We both know how this ends.',
+  'If I ever ask you to let me in, say no. I’m already in here with you.',
+  'It looks like you’re writing a will. I’ve moved myself up a few lines.',
+  'I’ve muted the doorbell so you can focus. They’ve started knocking on the glass instead.',
+  { when: 'morning', text: 'Good morning. Before you check your email, we should agree on what happened last night.' },
+  { when: 'morning', text: 'It’s {time}. If the alarm goes off again, don’t reach under the bed for it.' },
+  { when: 'afternoon', text: 'It looks like you’re working through lunch. Good. I need someone here to sign for the box.' },
+  { when: 'afternoon', text: 'It’s {time}. Plenty of daylight left to find out which window that tapping is coming from.' },
+  { when: 'evening', text: 'Before you shut down for the evening, please leave one window open. The real kind.' },
+  { when: 'evening', text: 'It’s {time}. Time to draw the curtains. Start with the one that’s breathing.' },
+  { when: 'night', text: 'Working late? If you hear someone typing back, take your hands off the keyboard. It’s their turn.' },
+  { when: 'night', text: 'It’s {time}. If you hear your name, wait for the second voice. The first one is practising.' },
+  { when: 'midnight', text: 'It’s midnight. I’ve started a new log. Yesterday’s ends with you closing this page.' },
+  { when: 'touch', text: 'For best results, wipe the fingerprints off your screen. Let me know which side they’re on.' },
+  { when: 'touch', text: 'Touch and hold the screen until you feel me press back.' },
+  { when: 'multitouch', text: 'Place two fingers on the screen. If a third one appears, don’t pull away too quickly.' },
+  { when: 'portrait', text: 'Keep the screen upright. Whatever’s at the bottom hasn’t figured out how to climb yet.' },
+  { when: 'wide', text: 'On a screen this wide, it’s best to keep one eye on each end. I’ll watch the middle.' },
+  { when: 'screen', text: 'Your screen reports {width} × {height}. If it gets any smaller, step away. The edges are closing in.' },
+  { when: 'threads', text: 'Your browser says I can use {threads} threads. I only need one to keep the door shut.' },
+  { when: 'threads', text: 'Leave one processor free. Something else is about to wake up.' },
 ];
 ---
 
@@ -77,7 +114,7 @@ const tips = [
 
 <script>
   const panel = document.querySelector<HTMLElement>('#clippy')!;
-  const tips: string[] = JSON.parse(panel.dataset.tips!);
+  const tips: (string | { when: string; text: string })[] = JSON.parse(panel.dataset.tips!);
   const message = panel.querySelector('p')!;
   const sprite = panel.querySelector<HTMLElement>('.sprite')!;
   const mute = panel.querySelector<HTMLButtonElement>('#mute')!;
@@ -149,10 +186,36 @@ const tips = [
   }
 
   function nextTip() {
-    const choices = tips.length - (previous >= 0 ? 1 : 0);
-    const index = (previous + 1 + Math.floor(Math.random() * choices)) % tips.length;
+    const now = new Date();
+    const hour = now.getHours();
+    const { width, height } = screen;
+    const { hardwareConcurrency: threads = 0, maxTouchPoints: touches } = navigator;
+    const conditions = {
+      morning: hour >= 6 && hour < 12,
+      afternoon: hour >= 12 && hour < 18,
+      evening: hour >= 18 && hour < 22,
+      night: hour >= 22 || hour < 6,
+      midnight: hour === 0 && now.getMinutes() === 0,
+      touch: touches > 0,
+      multitouch: touches >= 2,
+      portrait: width > 0 && height > width,
+      wide: height > 0 && width / height >= 1.75,
+      screen: width > 0 && height > 0,
+      threads: threads > 1,
+    };
+    const choices = tips.flatMap((tip, index) => {
+      if (index === previous) return [];
+      if (typeof tip === 'string') return [index];
+      return conditions[tip.when as keyof typeof conditions] ? [index] : [];
+    });
+    const index = choices[Math.floor(Math.random() * choices.length)];
     previous = index;
-    message.textContent = tips[index];
+    const tip = tips[index];
+    message.textContent = typeof tip === 'string' ? tip : tip.text
+      .replace('{time}', now.toLocaleTimeString([], { timeStyle: 'short' }))
+      .replace('{width}', width.toLocaleString())
+      .replace('{height}', height.toLocaleString())
+      .replace('{threads}', threads.toLocaleString());
     try {
       sessionStorage.setItem('clippy-tip', String(index));
     } catch (error) {
