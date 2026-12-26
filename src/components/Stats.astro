@@ -1,19 +1,9 @@
 ---
 import stats from '../../data/stats.json';
+import { formatStats } from './formatStats';
 
-const number = new Intl.NumberFormat('en');
-const date = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-const updated = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' });
 const { github, updatedAt } = stats;
-const { activity } = github;
-const events = activity.reduce((sum, day) => sum + day.count, 0);
-const max = Math.max(1, ...activity.map((day) => day.count));
-const totals = [
-  { label: 'Repositories', value: github.repositories },
-  { label: 'Stars earned', value: github.stars },
-  { label: 'Followers', value: github.followers },
-  { label: 'Forks', value: github.forks },
-];
+const view = formatStats(stats);
 ---
 
 <section class="panel" id="github" aria-labelledby="github-title">
@@ -21,35 +11,74 @@ const totals = [
   <div class="panel-body">
     <div class="stats-header">
       <a href={`https://github.com/${github.username}`} target="_blank" rel="noreferrer">@{github.username} on GitHub</a>
-      <span>Updated <time datetime={updatedAt}>{updated.format(new Date(updatedAt))}</time></span>
+      <span>Updated <time datetime={updatedAt}>{view.updated}</time></span>
     </div>
     <dl class="github-numbers">
-      {totals.map(({ label, value }) => (
-        <div><dt>{label}</dt><dd>{number.format(value)}</dd></div>
+      {view.totals.map(({ label, value }) => (
+        <div><dt>{label}</dt><dd>{value}</dd></div>
       ))}
     </dl>
     <div class="chart-label">
       <strong>Public activity</strong>
-      <span>{number.format(events)} events in 30 days</span>
+      <span>{view.events}</span>
     </div>
     <div class="activity-chart" aria-hidden="true">
-      {activity.map((day) => (
-        <div class="activity-day" title={`${date.format(new Date(day.date))}: ${number.format(day.count)}`}>
-          <span style={`--bar-height: ${Math.ceil((day.count / max) * 8) * 12.5}%`}></span>
+      {view.days.map((day) => (
+        <div class="activity-day" title={`${day.label}: ${day.count}`}>
+          <span style={`--bar-height: ${day.height}`}></span>
         </div>
       ))}
     </div>
-    {github.activityLimited && <p class="activity-note">Limited to the latest 300 public events.</p>}
+    <p class="activity-note" id="activity-limit" hidden={!github.activityLimited}>Limited to the latest 300 public events.</p>
+    <p class="activity-note" id="stats-error" role="status" hidden>Couldn’t refresh GitHub activity. Showing saved data.</p>
     <details class="activity-details">
-      <summary>Daily activity <span>({date.format(new Date(activity[0].date))} – {date.format(new Date(activity[activity.length - 1].date))}, UTC)</span></summary>
+      <summary>Daily activity <span>{view.range}</span></summary>
       <dl class="daily-counts">
-        {activity.map((day) => (
+        {view.days.map((day) => (
           <div>
-            <dt><time datetime={day.date}>{date.format(new Date(day.date))}</time></dt>
-            <dd>{number.format(day.count)}</dd>
+            <dt><time datetime={day.iso}>{day.label}</time></dt>
+            <dd>{day.count}</dd>
           </div>
         ))}
       </dl>
     </details>
   </div>
 </section>
+
+<script>
+  import { githubUsername } from '../../data/source.json';
+  import { fetchStats } from '../github.mjs';
+  import { formatStats } from './formatStats';
+
+  async function refreshStats() {
+    const panel = document.getElementById('github')!;
+    const stats = await fetchStats(githubUsername);
+    const view = formatStats(stats);
+    const updated = panel.querySelector('time')!;
+    updated.dateTime = stats.updatedAt;
+    updated.textContent = view.updated;
+    panel.querySelectorAll('.github-numbers dd').forEach((item, index) => {
+      item.textContent = view.totals[index].value;
+    });
+    panel.querySelector('.chart-label span')!.textContent = view.events;
+    panel.querySelector('summary span')!.textContent = view.range;
+    panel.querySelector<HTMLElement>('#activity-limit')!.hidden = !stats.github.activityLimited;
+    panel.querySelectorAll<HTMLElement>('.activity-day').forEach((bar, index) => {
+      const day = view.days[index];
+      bar.title = `${day.label}: ${day.count}`;
+      bar.querySelector('span')!.style.setProperty('--bar-height', day.height);
+    });
+    panel.querySelectorAll('.daily-counts div').forEach((row, index) => {
+      const day = view.days[index];
+      const time = row.querySelector('time')!;
+      time.dateTime = day.iso;
+      time.textContent = day.label;
+      row.querySelector('dd')!.textContent = day.count;
+    });
+  }
+
+  refreshStats().catch((error) => {
+    console.error(error);
+    document.getElementById('stats-error')!.hidden = false;
+  });
+</script>

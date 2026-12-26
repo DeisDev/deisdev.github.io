@@ -1,11 +1,9 @@
-name: Refresh and publish portfolio
+name: Publish portfolio
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
-  schedule:
-    - cron: '23 6 * * *'
 
 permissions:
   contents: read
@@ -26,10 +24,6 @@ jobs:
           package-manager-cache: false
       - name: Install build dependencies
         run: npm ci --ignore-scripts
-      - name: Refresh GitHub statistics
-        run: npm run sync
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
       - name: Check Astro and TypeScript
         run: npm run check
       - name: Build static HTML
