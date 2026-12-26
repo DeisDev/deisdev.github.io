@@ -1,0 +1,70 @@
+<section class="panel" id="cat" aria-labelledby="cat-title">
+  <h2 class="panel-title" id="cat-title">Cat of the day</h2>
+  <figure>
+    <a class="source">
+      <img alt="" />
+      <span>Photo source</span>
+    </a>
+    <figcaption>
+      <strong></strong> · <a class="license"></a> · Resized for web
+    </figcaption>
+  </figure>
+</section>
+
+<script>
+  import { cats } from './cats';
+
+  const source = document.querySelector<HTMLAnchorElement>('#cat .source')!;
+  const photo = source.querySelector('img')!;
+  const credit = document.querySelector('#cat strong')!;
+  const license = document.querySelector<HTMLAnchorElement>('#cat .license')!;
+  const day = 86_400_000;
+  let timer: number;
+
+  function showCat() {
+    const now = Date.now();
+    const [id, file, author, terms, alt] = cats[Math.floor(now / day) % cats.length];
+    source.href = 'https://commons.wikimedia.org/wiki/File:' + file;
+    source.title = file.replaceAll('_', ' ');
+    photo.alt = alt;
+    photo.src = `/cats/${id}.webp`;
+    credit.textContent = author;
+    license.href = `https://creativecommons.org/licenses/${terms}/`;
+    license.textContent = 'CC ' + terms.toUpperCase().replace('/', ' ');
+
+    clearTimeout(timer);
+    timer = window.setTimeout(showCat, day - now % day);
+  }
+
+  showCat();
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) showCat();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) showCat();
+  });
+</script>
+
+<style>
+  figure {
+    margin: 0;
+    padding: .6rem;
+    font: .75rem/1.5 var(--ui);
+    text-align: center;
+    background: var(--silver);
+  }
+
+  img {
+    display: block;
+    inline-size: 100%;
+    block-size: 13rem;
+    object-fit: contain;
+    margin-block-end: .4rem;
+    background: var(--navy);
+    border: 2px inset white;
+  }
+
+  figcaption {
+    overflow-wrap: anywhere;
+  }
+</style>

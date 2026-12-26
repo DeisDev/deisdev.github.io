@@ -115,6 +115,9 @@ p, ul, dl, dd, h1, h2 {
 }
 
 .site-nav {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   gap: .25rem;
@@ -133,12 +136,13 @@ p, ul, dl, dd, h1, h2 {
 }
 
 .site-nav a {
+  flex: auto;
   padding: .55rem clamp(.5rem, 2vw, 1.25rem);
   text-align: center;
   text-decoration: none;
 }
 
-.site-nav a[aria-current], .site-nav a:hover, button:hover {
+.site-nav a[aria-current], .site-nav a:hover, button:hover, button[aria-pressed="true"] {
   background: #ffdf80;
 }
 
@@ -227,6 +231,10 @@ main {
   border: 1px solid var(--line);
   background: #fff;
   scroll-margin-block-start: .75rem;
+}
+
+.panel:target {
+  outline: 3px solid #efad23;
 }
 
 .panel-title {
@@ -437,12 +445,19 @@ button {
   }
 }
 
-@media (max-width: 32rem) {
+@media (max-width: 48rem) {
   .site-nav {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  .site-nav a {
+    padding: .4rem .125rem;
+    align-content: center;
+  }
+}
+
+@media (max-width: 32rem) {
   .github-numbers {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

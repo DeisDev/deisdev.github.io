@@ -1,0 +1,166 @@
+---
+const tips = [
+  'It looks like you’re writing a resignation letter. Would you like me to CC the entire building?',
+  'Your printer can smell urgency. Open a blank document and pretend you have all afternoon.',
+  'To move a file to the cloud, drag it to the top of the screen and let go on a windy day.',
+  'Never empty the Recycle Bin. That’s where the computer keeps its winter coat.',
+  'Your password needs a special character. I’ve booked a magician for Thursday.',
+  'For faster downloads, tilt your monitor toward the Downloads folder.',
+  'Your computer has 16 threads. That’s enough to knit a very small firewall.',
+  'To accept all cookies, open your mouth and stand directly in front of the webcam.',
+  'A watched progress bar never moves. I’ll keep an eye on it while you’re gone.',
+  'Name every folder “New Folder”. Predators won’t know which one to attack.',
+  'Your CPU is running. Leave a bowl of water by the door in case it comes back.',
+  'I found 43 errors in your code. I’ve put them in alphabetical order.',
+  'Press the space bar twice to send your document farther into space.',
+  'It looks like you’re trying to relax. I’ve scheduled a recurring meeting to discuss this.',
+  'If your mouse stops responding, try saying its full legal name.',
+  'Your browser has too many tabs. Open a new window so it can get some air.',
+  'Always save your work as final_FINAL_reallyfinal. Computers respect a firm tone.',
+  'Out of memory? I remember everything you did in 2007. Ask me.',
+  'I noticed you closed the spreadsheet without saving. I’ve described it to the police.',
+  'For extra security, put a second, smaller padlock inside the first padlock.',
+];
+---
+
+<section class="panel" id="clippy" aria-labelledby="clippy-title" data-tips={JSON.stringify(tips)}>
+  <h2 class="panel-title" id="clippy-title">Clippy’s terrible tech tips</h2>
+  <div class="panel-body">
+    <div class="sprite" aria-hidden="true"></div>
+    <div>
+      <p role="status">{tips[0]}</p>
+      <button type="button" id="next-tip">Another tip</button>
+      <button type="button" id="mute" aria-pressed="false">Mute</button>
+    </div>
+  </div>
+</section>
+
+<script>
+  const panel = document.querySelector<HTMLElement>('#clippy')!;
+  const tips: string[] = JSON.parse(panel.dataset.tips!);
+  const message = panel.querySelector('p')!;
+  const sprite = panel.querySelector<HTMLElement>('.sprite')!;
+  const mute = panel.querySelector<HTMLButtonElement>('#mute')!;
+  type Frame = [row: number, duration?: number, sound?: number];
+  const explain: Frame[] = [[0], [1], [2], [3, 900], [2], [1], [0]];
+  const alert: Frame[] = [
+    [0], [4], [5], [6], [7], [8], [9, 100, 13], [10], [11], [12], [13, 500],
+    [14], [15], [16], [17], [18], [19], [20], [21], [0],
+  ];
+  const getAttention: Frame[] = [
+    [0], [22], [23], [24], [25], [26], [27], [28], [29], [30, 100, 2],
+    [31, 150], [30, 150, 2], [31, 150], [30, 150, 2], [32, 150],
+    [33], [34], [35], [36], [37], [38], [39], [40], [0],
+  ];
+  const wave: Frame[] = [
+    [0], [41], [42], [43], [44], [45], [46], [47, 100, 2], [48], [49, 100, 2],
+    [50], [51, 100, 2], [52], [53], [54], [55], [56], [57, 100, 1], [58], [59],
+    [60, 100, 2], [61, 1200], [62, 100, 2], [61, 1300], [63, 50], [56, 50], [0],
+  ];
+  const reactions = [alert, getAttention, wave];
+  let reaction = 0;
+  let previous = -1;
+  let context: AudioContext;
+  const sounds = new Map<number, Promise<AudioBuffer>>();
+  const playing: AudioBufferSourceNode[] = [];
+
+  function stopSounds() {
+    for (const source of playing) source.stop();
+    playing.length = 0;
+  }
+
+  async function playSound(id: number, when: number, animation: Animation) {
+    if (!sounds.has(id)) {
+      const file = String(id).padStart(3, '0');
+      sounds.set(id, fetch(`/clippy/sound_${file}.wav`).then(async response => {
+        if (!response.ok) throw new Error(`Clippy sound ${id}: HTTP ${response.status}`);
+        return context.decodeAudioData(await response.arrayBuffer());
+      }));
+    }
+    const buffer = await sounds.get(id)!;
+    if (animation.playState === 'idle' || mute.ariaPressed === 'true' || context.currentTime > when) return;
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    source.connect(context.destination);
+    source.start(when);
+    playing.push(source);
+  }
+
+  function animate(frames: Frame[]) {
+    stopSounds();
+    sprite.getAnimations().forEach(animation => animation.cancel());
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+    const duration = frames.reduce((sum, [, ms = 100]) => sum + ms, 0);
+    let elapsed = 0;
+    const keyframes = frames.map(([row, ms = 100]) => {
+      const offset = elapsed / duration;
+      elapsed += ms;
+      return { offset, backgroundPositionY: `-${row * 93}px`, easing: 'step-end' };
+    });
+    const animation = sprite.animate(keyframes, duration);
+    if (frames === explain || mute.ariaPressed === 'true') return;
+    context ??= new AudioContext();
+    void context.resume();
+    const start = context.currentTime;
+    frames.forEach(([, , sound], i) => {
+      if (sound) void playSound(sound, start + keyframes[i].offset * duration / 1000, animation);
+    });
+  }
+
+  function nextTip() {
+    const choices = tips.length - (previous >= 0 ? 1 : 0);
+    const index = (previous + 1 + Math.floor(Math.random() * choices)) % tips.length;
+    previous = index;
+    message.textContent = tips[index];
+    try {
+      sessionStorage.setItem('clippy-tip', String(index));
+    } catch (error) {
+      if (!(error instanceof DOMException && ['SecurityError', 'QuotaExceededError'].includes(error.name))) throw error;
+    }
+  }
+
+  try {
+    previous = Number(sessionStorage.getItem('clippy-tip') ?? -1);
+  } catch (error) {
+    if (!(error instanceof DOMException && error.name === 'SecurityError')) throw error;
+  }
+  nextTip();
+  animate(explain);
+
+  panel.querySelector('#next-tip')!.addEventListener('click', () => {
+    nextTip();
+    animate(reactions[reaction]);
+    reaction = (reaction + 1) % reactions.length;
+  });
+
+  mute.addEventListener('click', () => {
+    mute.ariaPressed = String(mute.ariaPressed !== 'true');
+    stopSounds();
+  });
+</script>
+
+<style>
+  .panel-body {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .5rem;
+    background: #fff8ce;
+  }
+
+  .sprite {
+    width: 124px;
+    height: 93px;
+    margin-inline: auto;
+    background: url('/clippy.webp') no-repeat;
+  }
+
+  .sprite + div {
+    flex: 1 1 13rem;
+  }
+
+  #mute {
+    margin-inline-start: .35rem;
+  }
+</style>
