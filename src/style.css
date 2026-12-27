@@ -202,10 +202,6 @@ main {
   white-space: nowrap;
 }
 
-.country img {
-  vertical-align: .06em;
-}
-
 .picture-frame {
   justify-self: center;
   inline-size: 100%;
@@ -264,22 +260,25 @@ main {
   flex: none;
   width: 16px;
   height: 16px;
-  background: url('/desktop.svg') var(--icon, 0) 0 no-repeat;
-  image-rendering: pixelated;
+  background: currentColor;
+  mask: var(--icon) center / contain no-repeat;
 }
 
+/* Bootstrap Icons 1.13.1 */
 .wordmark::before {
-  transform: scale(2);
-  margin: 0 1.25rem 0 .5rem;
+  --icon: url('/bootstrap-icons/pc-display.svg');
+  width: 32px;
+  height: 32px;
+  margin-right: .75rem;
   vertical-align: middle;
 }
 
-#about-title { --icon: -16px; }
-#github-title { --icon: -32px; }
-#links-title { --icon: -48px; }
-#contact-title { --icon: -64px; }
-#cat-title { --icon: -80px; }
-#clippy-title { --icon: -96px; }
+#about-title { --icon: url('/bootstrap-icons/person-circle.svg'); }
+#github-title { --icon: url('/bootstrap-icons/github.svg'); }
+#links-title { --icon: url('/bootstrap-icons/link-45deg.svg'); }
+#contact-title { --icon: url('/bootstrap-icons/envelope.svg'); }
+#cat-title { --icon: url('/bootstrap-icons/camera.svg'); }
+#clippy-title { --icon: url('/bootstrap-icons/paperclip.svg'); }
 
 .prose, .directory-list {
   margin-top: 4px;
