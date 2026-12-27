@@ -1,6 +1,7 @@
 ---
 import '../style.css';
 import Icon from '../components/Icon.astro';
+import Software from '../components/Software.astro';
 import Stats from '../components/Stats.astro';
 import Clippy from '../components/Clippy.astro';
 import DailyCat from '../components/DailyCat.astro';
@@ -20,36 +21,34 @@ const discord = 'catsniffur';
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#008080" />
-    <meta name="description" content="Personal homepage of DeisDev, a hobbyist developer and game modder from Canada. Find GitHub activity, modding profiles, and contact links." />
-    <title>DeisDev’s Homepage | Developer & Modder</title>
+    <meta name="description" content="I’m Cat Sniffer, a hobbyist developer and game modder from Canada. Check out my mods, the software I use, my PC specs and my favourite games." />
+    <title>Cat Sniffer's Evil Lair</title>
     <link rel="canonical" href={new URL(Astro.url.pathname, Astro.site)} />
-    <link rel="icon" href="/silk/computer.png" type="image/png" />
+    <link rel="icon" href="/favicon.jpg" type="image/jpeg" />
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
 
     <div class="site-shell" id="top">
-      <header>
-        <div class="masthead">
-          <a class="wordmark" href="#top" aria-label="DeisDev home">deis<span>dev</span>.</a>
-          <span class="site-address">{Astro.site?.hostname}</span>
-        </div>
-      </header>
+      <header class="masthead">{Astro.site?.hostname}</header>
 
       <nav class="site-nav" aria-label="Main navigation">
         <a href="#top">Home</a>
         <a href="#about">About me</a>
-        <a href="#github">GitHub activity</a>
-        <a href="#contact">Contact</a>
         <a href="#clippy">Clippy</a>
+        <a href="#software">Software</a>
+        <a href="#rig">My rig</a>
+        <a href="#github">GitHub activity</a>
         <a href="#cat">Cat of the day</a>
+        <a href="#games">Games</a>
+        <a href="#contact">Contact</a>
       </nav>
 
       <main id="main" tabindex="-1">
         <section class="intro" aria-labelledby="intro-title">
           <div class="intro-copy">
-            <h1 id="intro-title"><span>Welcome to</span> Cat Sniffer's website!!</h1>
-            <p>Hey, I’m Cat Sniffer (or DeisDev if you know me from github). I’m a hobbyist developer and game modder from <span class="country">Canada <span aria-hidden="true">🇨🇦</span></span>.</p>
+            <h1 id="intro-title"><span>Welcome to</span> Cat Sniffer's Evil Lair!!</h1>
+            <p>Hey, I’m Cat Sniffer. I’m a hobbyist developer and game modder from <span class="country">Canada <span aria-hidden="true">🇨🇦</span></span>.</p>
           </div>
           <div class="picture-frame">
             <img
@@ -57,27 +56,53 @@ const discord = 'catsniffur';
               width="400"
               height="400"
               fetchpriority="high"
-              alt="DeisDev’s GitHub avatar, a rocky beach with driftwood"
+              alt="A rocky beach with driftwood"
             />
           </div>
         </section>
 
         <div class="site-columns">
           <div class="main-column">
-            <Clippy />
             <section class="panel" id="about" aria-labelledby="about-title">
               <h2 class="panel-title" id="about-title">About me</h2>
               <div class="panel-body prose">
-                <p>I started making mods for games at the age of 16! I’ve always loved creating and sharing content with different communities. I LOVED Forge mode in Halo. That was my first taste of making things in games.</p>
-                <p>Nowadays you’ll usually see me working on a few projects at once, because y’know, why make life easier? I do front-end web development, content creation, graphic design in Photoshop, modding, and game development.</p>
+                <p>I LOVED Forge mode in Halo. That was my first taste of making things in games. I started making mods when I was 16, and I’ve always loved sharing them with the communities I’m part of.</p>
+                <p>Nowadays I’m usually working on a few projects at once because, y’know, why make life easier? Along with modding, I make games, build websites, create content and do graphic design. I maintain a few small projects like <a href="https://github.com/DeisDev/nwmpublisher">nwmpublisher</a>, a tool for publishing Garry’s Mod addons to the Steam Workshop.</p>
+                <p>I’m also a big-time gamer. I play a LOT of games. Here are <a href="#games">a few of my favourites</a>.</p>
               </div>
             </section>
 
+            <Clippy />
+            <Software />
+            <section class="panel" id="rig" aria-labelledby="rig-title">
+              <h2 class="panel-title" id="rig-title">My rig</h2>
+              <dl class="panel-body prose specs">
+                <dt>Graphics</dt><dd>NVIDIA GeForce RTX 4070 Ti</dd>
+                <dt>Processor</dt><dd>AMD Ryzen 7 7800X3D</dd>
+                <dt>Memory</dt><dd>32 GB @ 5600 MHz</dd>
+                <dt>Motherboard</dt><dd>MSI MAG B650 TOMAHAWK WIFI (MS-7D75)</dd>
+                <dt>Main monitor</dt><dd>Alienware OLED, 2560 × 1440 @ 360 Hz</dd>
+                <dt>Second monitor</dt><dd>Acer, 1080p @ 144 Hz</dd>
+                <dt>OS</dt><dd>Windows 11 Pro</dd>
+              </dl>
+            </section>
             <Stats />
           </div>
 
           <div class="side-column">
             <DailyCat />
+            <section class="panel" id="games" aria-labelledby="games-title">
+              <h2 class="panel-title" id="games-title">My favourite games</h2>
+              <ul class="panel-body prose games">
+                <li><a href="https://store.steampowered.com/app/1091500/">Cyberpunk 2077</a> <span>(9.5/10)</span></li>
+                <li><a href="https://store.steampowered.com/app/105600/">Terraria</a> <span>(10/10)</span></li>
+                <li><a href="https://store.steampowered.com/app/4000/">Garry’s Mod</a> <span>(8.5/10)</span></li>
+                <li><a href="https://store.steampowered.com/app/489830/">Skyrim</a> <span>(9/10)</span></li>
+                <li><a href="https://store.steampowered.com/app/962130/">Grounded 1</a> <span>(8/10)</span></li>
+                <li><a href="https://store.steampowered.com/app/2661300/">Grounded 2</a> <span>(9.5/10)</span></li>
+                <li><a href="https://www.rockstargames.com/VI">Grand Theft Auto VI</a> <span>(9/10)</span></li>
+              </ul>
+            </section>
             <section class="panel directory" aria-labelledby="links-title">
               <h2 class="panel-title" id="links-title">Elsewhere on the web</h2>
               <ul class="directory-list">
@@ -95,7 +120,7 @@ const discord = 'catsniffur';
             <section class="panel contact" id="contact" aria-labelledby="contact-title">
               <h2 class="panel-title" id="contact-title">Contact</h2>
               <div class="panel-body">
-                <p>Commissions and collaborations are welcome.</p>
+                <p>Want to commission something or work together?</p>
                 <ul class="contact-list">
                   <li><a href="mailto:me@catsniffer.com">me@catsniffer.com</a></li>
                   <li>Discord <strong>@{discord}</strong></li>
@@ -119,7 +144,7 @@ const discord = 'catsniffur';
     <script>
       const nav = document.querySelector<HTMLElement>('.site-nav')!;
       new ResizeObserver(() => {
-        document.documentElement.style.scrollPaddingTop = nav.offsetHeight + 'px';
+        document.documentElement.style.setProperty('--nav-height', nav.offsetHeight + 'px');
       }).observe(nav);
 
       function selectSection() {

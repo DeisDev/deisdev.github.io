@@ -1,0 +1,58 @@
+---
+import { Image } from 'astro:assets';
+import animation from '../assets/m2-res_360p.gif';
+import kitty from '../assets/larry.jpg';
+import '../style.css';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>404 – Page not found | Cat Sniffer's Evil Lair</title>
+    <link rel="icon" href="/favicon.jpg" type="image/jpeg" />
+  </head>
+  <body>
+    <main class="site-shell">
+      <h1 class="masthead">404 – Page not found</h1>
+      <div class="panel-body">
+        <p>How’d you get in here?</p>
+        <a href="/">Back to Cat Sniffer’s Evil Lair</a>
+        <details>
+          <summary>hide / show kitty</summary>
+          <Image src={animation} format="webp" loading="lazy" alt="A wide-eyed cat with huge ears staring into the camera" />
+        </details>
+        <Image src={kitty} format="webp" alt="A black cat staring straight ahead with its ears sticking out sideways" />
+      </div>
+    </main>
+    <script>
+      document.querySelector('details')!.open = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    </script>
+  </body>
+</html>
+
+<style>
+  main {
+    max-inline-size: 26rem;
+    text-align: center;
+  }
+
+  summary {
+    margin-block: .75rem;
+    cursor: pointer;
+  }
+
+  details[open] + img {
+    display: none;
+  }
+
+  img {
+    display: block;
+    inline-size: min(100%, 360px);
+    block-size: auto;
+    margin-inline: auto;
+    border: 2px inset white;
+  }
+</style>

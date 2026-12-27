@@ -1,0 +1,53 @@
+---
+import Icon from './Icon.astro';
+
+const software = [
+  { name: 'VS Code', image: '/vscode.ico', url: 'https://code.visualstudio.com/' },
+  { name: 'Firefox', icon: 'firefox', url: 'https://www.firefox.com/' },
+  { name: 'Everything', image: '/everything.ico', url: 'https://www.voidtools.com/' },
+  { name: 'Vencord', icon: 'vencord', url: 'https://vencord.dev/' },
+  { name: 'Steam', icon: 'steam', url: 'https://store.steampowered.com/' },
+  { name: 'Photoshop', image: '/photoshop.svg', url: 'https://www.adobe.com/products/photoshop.html' },
+  { name: 'Premiere', image: '/premiere.svg', url: 'https://www.adobe.com/products/premiere.html' },
+  { name: 'Illustrator', image: '/illustrator.svg', url: 'https://www.adobe.com/products/illustrator.html' },
+  { name: 'Blender', icon: 'blender', url: 'https://www.blender.org/' },
+  { name: 'Zed', icon: 'zed', url: 'https://zed.dev/' },
+  { name: 'qBittorrent', icon: 'qbittorrent', url: 'https://www.qbittorrent.org/' },
+  { name: 'Simplenote', icon: 'simplenote', url: 'https://simplenote.com/' },
+  { name: 'Git', icon: 'git', url: 'https://git-scm.com/' },
+  { name: 'OBS Studio', icon: 'obs', url: 'https://obsproject.com/' },
+  { name: 'yt-dlp', image: '/yt-dlp.png', url: 'https://github.com/yt-dlp/yt-dlp' },
+  { name: 'Dolphin Emulator', icon: 'dolphin', url: 'https://dolphin-emu.org/' },
+  { name: 'VLC', icon: 'vlc', url: 'https://www.videolan.org/vlc/' },
+  { name: 'Audacity', icon: 'audacity', url: 'https://www.audacityteam.org/' },
+] as const;
+---
+
+<section class="panel" id="software" aria-labelledby="software-title">
+  <h2 class="panel-title" id="software-title">My software</h2>
+  <ul class="directory-list">
+    {software.map(app => (
+      <li>
+        <a href={app.url}>
+          {'icon' in app ? <Icon name={app.icon} /> : <img src={app.image} width="18" height="18" alt="" />}
+          {app.name}
+        </a>
+      </li>
+    ))}
+  </ul>
+</section>
+
+<style>
+  .directory-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  }
+
+  .directory-list li {
+    border: 0;
+  }
+
+  .directory-list a {
+    font-size: 1rem;
+  }
+</style>

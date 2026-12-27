@@ -1,7 +1,16 @@
 ---
-import { siGithub, siSteam, siModrinth, siNexusmods } from 'simple-icons';
+import {
+  siAudacity, siBlender, siDolphin, siFirefoxbrowser, siGit, siGithub, siModrinth,
+  siNexusmods, siObsstudio, siQbittorrent, siSimplenote, siSteam, siVencord,
+  siVlcmediaplayer, siZedindustries,
+} from 'simple-icons';
 
-const brands = { github: siGithub, steam: siSteam, modrinth: siModrinth, nexusmods: siNexusmods };
+const brands = {
+  audacity: siAudacity, dolphin: siDolphin, obs: siObsstudio, vlc: siVlcmediaplayer,
+  github: siGithub, steam: siSteam, modrinth: siModrinth, nexusmods: siNexusmods,
+  blender: siBlender, firefox: siFirefoxbrowser, git: siGit, qbittorrent: siQbittorrent,
+  simplenote: siSimplenote, vencord: siVencord, zed: siZedindustries,
+};
 
 interface Props {
   name: keyof typeof brands;

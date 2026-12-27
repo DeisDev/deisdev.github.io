@@ -108,6 +108,7 @@ const tips = [
       <p role="status">{tips[0]}</p>
       <button type="button" id="next-tip">Another tip</button>
       <button type="button" id="mute" aria-pressed="false" disabled>Mute</button>
+      <button type="button" id="motion" aria-pressed="false" disabled>Pause animation</button>
     </div>
   </div>
 </section>
@@ -180,6 +181,8 @@ const tips = [
     panel.querySelector('.balloon')!.prepend(agent._balloon._tip.cloneNode());
 
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const motion = panel.querySelector<HTMLButtonElement>('#motion')!;
+    const canAnimate = () => !reduced.matches && motion.ariaPressed !== 'true';
     const actions = agent.animations() as string[];
     const idle = actions.filter(name => name.startsWith('Idle'));
     const first = ['Alert', 'SendMail', 'Thinking', 'Wave', 'IdleSnooze', 'Hearing_1'];
@@ -206,7 +209,7 @@ const tips = [
         animator.pause();
         if (name === 'Hide') return play('Show');
         if (name === 'GoodBye') return play('Greeting');
-        if (visible && !reduced.matches && !document.hidden) {
+        if (visible && canAnimate() && !document.hidden) {
           timer = window.setTimeout(() => play(idle[idleIndex++ % idle.length]), 15000);
         }
       });
@@ -216,9 +219,15 @@ const tips = [
     }
 
     function updateVisibility() {
-      play(visible && !document.hidden && !reduced.matches ? 'Explain' : 'RestPose');
+      play(visible && !document.hidden && canAnimate() ? 'Explain' : 'RestPose');
     }
 
+    motion.hidden = reduced.matches;
+    motion.disabled = false;
+    motion.addEventListener('click', () => {
+      motion.ariaPressed = String(motion.ariaPressed !== 'true');
+      updateVisibility();
+    });
     mute.disabled = false;
     mute.addEventListener('click', () => {
       const muted = mute.ariaPressed !== 'true';
@@ -226,14 +235,17 @@ const tips = [
       for (const sound of sounds) sound.muted = muted;
     });
     next.addEventListener('click', () => {
-      if (!reduced.matches) play(cycle[reaction++ % cycle.length]);
+      if (canAnimate()) play(cycle[reaction++ % cycle.length]);
     });
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       updateVisibility();
     }).observe(sprite);
     document.addEventListener('visibilitychange', updateVisibility);
-    reduced.addEventListener('change', updateVisibility);
+    reduced.addEventListener('change', () => {
+      motion.hidden = reduced.matches;
+      updateVisibility();
+    });
   }
 
   void mountClippy();
@@ -263,7 +275,7 @@ const tips = [
     background: #ffffcc;
     box-shadow: 2px 2px 0 #0003;
     color: black;
-    font: 10pt/1.4 'Microsoft Sans Serif', Tahoma, Arial, sans-serif;
+    font: 1rem/1.4 var(--ui);
   }
 
   .balloon > :global(div) {
@@ -275,10 +287,10 @@ const tips = [
   button {
     min-block-size: 1.625rem;
     padding: .15rem .75rem;
-    font: 10pt var(--ui);
+    font: .9375rem var(--ui);
   }
 
-  #mute {
+  button + button {
     margin-inline-start: .35rem;
   }
 
